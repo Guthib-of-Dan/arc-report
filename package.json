@@ -1,0 +1,14 @@
+{
+  "scripts": {
+    "lint:syntax": "chktex main.tex",
+    "lint:rules": "bun x constrain-latex -c ./utils/latex-lint.yaml .",
+    "lint:spelling": "cspell \"**/*.tex\" --exclude glossary.tex -c utils/cspell.json",
+    "lint": "bun run lint:syntax && bun run lint:rules && bun run lint:spelling",
+    "export-pdf": "latexmk -pdf main.tex && latexmk -c"
+  },
+  "devDependencies": {
+    "@cspell/dict-uk-ua": "^4.0.8",
+    "constrain-latex": "0.2.0",
+    "cspell": "^10.7.0"
+  }
+}
