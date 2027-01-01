@@ -41,7 +41,9 @@ jobs:
       - name: Install dependencies for rules + spelling checking
         run: bun i
       - name: Install ChkTex for syntax checking
-        run: sudo apt update -q && sudo apt install chktex texlive-full
+        run: |
+          sudo apt update -q
+          sudo apt install chktex
       - name: Syntax
         run: bun run lint:syntax
       - name: Rules
@@ -49,6 +51,17 @@ jobs:
       - name: Spelling
         run: bun run lint:spelling
 
+      - name: Install compilation stuff
+        run: |
+          sudo apt install -y --no-install-recommends \
+            latexmk \
+            texlive-latex-base \
+            texlive-latex-recommended \
+            texlive-latex-extra \
+            texlive-fonts-recommended \
+            texlive-pictures \
+            texlive-science \
+            lmodern
       - name: Compile PDF
         run: latexmk -pdf main.tex
 
