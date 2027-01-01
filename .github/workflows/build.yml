@@ -28,43 +28,12 @@ on:
                       # e.g. to retry the publish job after a Pages settings change
 
 concurrency:
-  group: "pages"
+  group: pages
   cancel-in-progress: false
 
 jobs:
   build:
-    name: Compile PDF
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Compile with latexmk
-        uses: xu-cheng/latex-action@v3
-        with:
-          root_file: main.tex
-
-      - name: Upload compiled PDF
-        uses: actions/upload-artifact@v4
-        with:
-          name: report-pdf
-          path: main.pdf
-
-      - name: Page count vs 35-page limit
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
-          total=$(pdfinfo main.pdf | awk '/^Pages:/{print $2}')
-          # The Rules exclude the cover and ToC/LoF/LoT from the limit.
-          # Adjust NON_COUNTED when the ToC grows beyond one page.
-          NON_COUNTED=2   # 1 cover + 1 ToC page
-          effective=$(( total - NON_COUNTED ))
-          echo "Total: ${total} pages; effective (minus cover/ToC): ${effective} / 35"
-          if [ "${effective}" -gt 35 ]; then
-            echo "::warning::Report is ${effective} effective pages - over the 35-page limit."
-            # exit 1   # <- enable at freeze week (Phase 5)
-          fi
-
-  lint:
-    name: Syntax + rule + spell checking
+    name: Syntax + rule + spell checking, compilation + upload
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -72,13 +41,25 @@ jobs:
       - name: Install dependencies for rules + spelling checking
         run: bun i
       - name: Install ChkTex for syntax checking
-        run: sudo apt update -q && sudo apt install chktex
+        run: sudo apt update -q && sudo apt install chktex texlive-full
       - name: Syntax
         run: bun run lint:syntax
       - name: Rules
         run: bun run lint:rules
       - name: Spelling
         run: bun run lint:spelling
+
+      - name: Compile PDF
+        run: latexmk -pdf main.tex
+
+      - name: Page count is within the norm
+        run: bash ./utils/page-count-pdf.sh
+
+      - name: Upload compiled PDF
+        uses: actions/upload-artifact@v7
+        with:
+          name: report-pdf
+          path: main.pdf
 
   publish:
     name: Publish PDF to GitHub Pages
@@ -93,7 +74,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Download compiled PDF
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: report-pdf
           path: site
