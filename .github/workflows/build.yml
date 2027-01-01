@@ -1,0 +1,117 @@
+# =============================================================================
+# CI for the 2027 Report
+#   build      : compile the PDF with latexmk, upload it as an artifact
+#                (reviewers can check the rest of the document beyond the
+#                PR's own screenshot)
+#   page-count : effective page count vs the 35-page limit (warn now, hard
+#                fail at freeze week - flip the marked line)
+#   lint       : 
+#               
+#   publish    : on push to main only (releases), publish the compiled PDF to
+#                GitHub Pages so there's always a stable URL for the latest
+#                released report. Requires a one-time manual step: repo
+#                Settings -> Pages -> Build and deployment -> Source ->
+#                "GitHub Actions".
+# =============================================================================
+name: build
+
+on:
+  push:
+    branches: [main] # only for the publish job (GitHub Pages on release) -
+                      # everything else runs off pull_request to avoid
+                      # double-running CI on a branch that also has an open PR
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch: # manual "Run workflow" button in the Actions tab -
+                      # e.g. to retry the publish job after a Pages settings change
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Syntax + rule + spell checking, compilation + upload
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2 
+      - name: Install dependencies for rules + spelling checking
+        run: bun i
+      - name: Install ChkTex for syntax checking
+        run: |
+          sudo apt update -q
+          sudo apt install -y chktex
+      - name: Syntax
+        run: bun run lint:syntax
+      - name: Rules
+        run: bun run lint:rules
+      - name: Spelling
+        run: bun run lint:spelling
+
+      - name: Compile with latexmk
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: main.tex
+
+      - name: install depencies to count pages
+        run: sudo apt install -y -qq poppler-utils
+      - name: Page count is within the norm
+        run: bash ./utils/page-count-pdf.sh
+
+      - name: Upload compiled PDF
+        uses: actions/upload-artifact@v7
+        with:
+          name: report-pdf
+          path: main.pdf
+
+  publish:
+    name: Publish PDF to GitHub Pages
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download compiled PDF
+        uses: actions/download-artifact@v8
+        with:
+          name: report-pdf
+          path: site
+
+      - name: Build Pages site
+        run: |
+          mv site/main.pdf site/report.pdf
+          cat > site/index.html <<EOF
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <title>UCU Space Robotics - 2027 Report</title>
+          </head>
+          <body>
+            <h1>2027 Report</h1>
+            <p>Latest release build (commit ${GITHUB_SHA}).</p>
+            <p><a href="report.pdf">Download PDF</a></p>
+            <iframe src="report.pdf" style="width:100%;height:90vh;border:none;"></iframe>
+          </body>
+          </html>
+          EOF
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

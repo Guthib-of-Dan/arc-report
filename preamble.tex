@@ -1,0 +1,151 @@
+% =============================================================================
+% preamble.tex  -  LaTeX preamble
+% =============================================================================
+
+% --- Page geometry (margins >= 2.54 cm from all edges) ------------------
+\usepackage[a4paper,
+            top=2.54cm, bottom=2.54cm,
+            left=2.54cm, right=2.54cm]{geometry}
+
+% --- Encoding & fonts (minimum font size 10 pt) -------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+
+% --- Language ----------------------------------------------------------------
+\usepackage[english]{babel}
+
+% --- Colour ------------------------------------------------------------------
+\usepackage[dvipsnames,table]{xcolor}
+\definecolor{ercblue}{RGB}{0,70,127}
+
+% --- Graphics & figures ------------------------------------------------------
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{caption}
+\usepackage{subcaption}
+
+% --- Tables ------------------------------------------------------------------
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{tabularx}
+\usepackage{pdflscape} % rotates wide-table appendix pages (RIO, Test Plan)
+                       % in the PDF itself, not just on paper
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+% --- Diagrams ------------------------------------------------------------------
+\usepackage{adjustbox} % scale wide tikz diagrams (product trees) to fit the page
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+
+% --- Math --------------------------------------------------------------------
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+% --- Measurement units (siunitx is MANDATORY for all quantities) -------------
+\usepackage{siunitx}
+\DeclareSIUnit{\fps}{fps}
+\DeclareSIUnit{\mAh}{mAh}
+\DeclareSIUnit{\pixel}{px}
+\DeclareSIUnit{\rpm}{rpm}
+
+% --- Lists -------------------------------------------------------------------
+\usepackage{enumitem}
+
+% --- Hyperlinks & PDF metadata -----------------------------------------------
+\usepackage[
+    pdftitle={Report --- Rover Challenge 2027},
+    pdfauthor={UCU Space Robotics Team},
+    pdfsubject={Rover Challenge 2027},
+    pdfkeywords={Mars Rover, 2027, Report},
+    colorlinks=true,
+    linkcolor=ercblue,
+    urlcolor=ercblue,
+    citecolor=ercblue,
+    bookmarks=true,
+    bookmarksopen=true
+]{hyperref}
+
+% --- Header & footer ---------------------------------------------------------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{ercblue}{\teamname\ --- Final Report}}
+\fancyhead[R]{\small\textcolor{ercblue}{ERC 2027}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\setlength{\headheight}{14pt}
+
+% --- Section formatting ------------------------------------------------------
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries\color{ercblue}}{{\thesection}}{1em}{}[\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries\color{ercblue}}{{\thesubsection}}{1em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{{\thesubsubsection}}{1em}{}
+\titleformat{\paragraph}[hang]{\normalsize\bfseries}{{\theparagraph}}{1em}{}
+\titlespacing*{\paragraph}{0pt}{1.0ex plus 0.2ex minus 0.1ex}{0.5ex}
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{4}
+
+% --- Autoref names -----------------------------------------------------------
+\AtBeginDocument{
+    \renewcommand{\sectionautorefname}{\S}
+    \renewcommand{\subsectionautorefname}{\S}
+    \renewcommand{\subsubsectionautorefname}{\S}
+    \renewcommand{\paragraphautorefname}{\S}
+}
+
+% --- Landscape appendix numbering ---------------------------------------------
+% The report's 7 numbered sections are fixed by the template, so the four
+% landscape appendices (RIO, Lessons Learnt, Test Plan, Product Tree) can't
+% be real \section commands. They still need their own stable, referenceable
+% number though, so give them a private "Appendix A/B/C/..." counter,
+% independent of \section. Use as: \appendixheading{Title}\label{app:...}
+% Cross-reference these labels with \autoref as usual (bare \ref is banned
+% repo-wide by CI). \phantomsection must come BEFORE \refstepcounter here -
+% phantomsection re-tags the anchor as a plain "section" for hyperref's
+% naming purposes, so calling it after the refstepcounter clobbers this
+% counter's own name and \autoref prints "\S" instead of "Appendix".
+\newcounter{apxsec}
+\renewcommand{\theapxsec}{\Alph{apxsec}}
+\providecommand{\apxsecautorefname}{Appendix}
+\newcommand{\appendixheading}[1]{%
+    \phantomsection%
+    \refstepcounter{apxsec}%
+    \addcontentsline{toc}{section}{Appendix \theapxsec: #1}%
+    {\large\bfseries\color{ercblue} Appendix \theapxsec: #1}%
+}
+
+% --- PDF attachments (for embedding the MoC .xlsx) ---------------------------
+\usepackage{attachfile2}
+
+% --- Miscellaneous -----------------------------------------------------------
+\usepackage{microtype}
+\usepackage{parskip}
+\setlength{\parindent}{0pt}
+\usepackage{todonotes}   % removed at freeze week
+
+% --- Compliance status helper commands ---------------------------------------
+\newcommand{\compliant}{\textcolor{Green}{\textbf{C}}}          % Compliant
+\newcommand{\partlycompliant}{\textcolor{Orange}{\textbf{PC}}}  % Partially Compliant
+\newcommand{\noncompliant}{\textcolor{Red}{\textbf{NC}}}        % Non-Compliant
+\newcommand{\notapplicable}{\textbf{N/A}}                       % Not Applicable
+
+% --- Risk level helper commands -----------------------------------------------
+\newcommand{\riskhigh}{\colorbox{red!40}{\textbf{High}}}
+\newcommand{\riskmedium}{\colorbox{orange!40}{\textbf{Medium}}}
+\newcommand{\risklow}{\colorbox{green!30}{\textbf{Low}}}
+
+% --- Example-section flag -----------------------------------------------------
+% Small badge marking a section as an example/placeholder used only for
+% scope approximation (page budget, layout, structure) - not real report
+% content. Use the ToC-safe optional-argument form of the sectioning
+% command so the badge doesn't leak into the table of contents or PDF
+% bookmarks:
+%   \subsubsection[Rover's Design Overview]{Rover's Design Overview\exampleflag}
+\newcommand{\exampleflag}{\,\colorbox{yellow!60}{\scriptsize\textbf{EXAMPLE}}}

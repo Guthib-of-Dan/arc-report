@@ -1,0 +1,221 @@
+schema: latex-lint/v1
+
+settings:
+  non_prose_args:
+    - label
+    - ref
+    - autoref
+    - input
+    - include
+    - includegraphics
+    - reportfig
+    - usepackage
+    - gls
+    - Gls
+    - glspl
+    - Glspl
+    - acrshort
+    - acrlong
+    - acrfull
+    - cite
+    - url
+
+signatures:
+  macros:
+    reportfig: "o m"
+    gls: "o m"
+    Gls: "o m"
+    glspl: "o m"
+    Glspl: "o m"
+    lipsum: "s o"
+    newacronym: "o m m m"
+    newglossaryentry: "m m"
+  environments:
+    subfigure: "o m"
+
+sources:
+  - input: utils/terms.yaml
+    output: glossary.tex
+
+definitions:
+  definition:
+    macro: [newcommand, renewcommand, providecommand, NewDocumentCommand, RenewDocumentCommand]
+
+  reportfig-definition:
+    macro: [newcommand, renewcommand, providecommand, NewDocumentCommand, RenewDocumentCommand]
+    args: { req: [ { macro: reportfig } ] }
+
+  approved-subfigure:
+    env: subfigure
+    inside: { env: [figure, "figure*"] }
+
+  float-env:
+    env: [figure, "figure*", subfigure, table, "table*", longtable]
+
+  ref-word:
+    text:
+      regex: '(?<!\p{L})(figures?|fig\.|tables?|tab\.|рисун(ок|ка|ку|ком|ки|ків|ках)|рис\.|таблиц(я|і|ю|ею|ях)|таблиць|табл\.)~?'
+      flags: i
+
+# Project-wide facts
+collect:
+  - set: labels
+    match:
+      macro: label
+      args: { req: [ { capture: key } ] }
+      not_inside: { use: definition }
+
+  - set: float-labels
+    match:
+      macro: label
+      args: { req: [ { capture: key } ] }
+      not_inside: { use: definition }
+      any_of:
+        - inside: { use: float-env }
+        - args: { req: [ { text: { regex: '^(fig|tab):' } } ] }
+
+  - set: autorefs
+    match:
+      macro: autoref
+      args: { req: [ { capture: key } ] }
+      not_inside: { use: definition }
+
+  - set: glossary-terms
+    from: glossary
+    match:
+      macro: newacronym
+      args: { req: [ { capture: key }, { capture: short }, { capture: long } ] }
+    terms: [short, long]
+
+  - set: glossary-terms
+    from: glossary
+    match:
+      macro: newglossaryentry
+      args:
+        req:
+          - { capture: key }
+          - { keyval: { key: name, capture: name } }
+    terms: [name]
+
+# Node-level rules
+rules:
+  # R1
+  - id: R1/no-plain-ref
+    severity: error
+    message: 'Use \autoref{{{key}}} instead of \ref{{{key}}}'
+    match:
+      macro: ref
+      args: { req: [ { capture: key } ] }
+      not_inside: { use: definition }
+    examples:
+      valid: ['\autoref{fig:architecture}']
+      invalid: ['\ref{fig:architecture}']
+
+  - id: R1/no-word-before-ref
+    severity: error
+    message: 'Remove "{{word}}": \autoref already inserts the object label'
+    match:
+      seq:
+        - { use: ref-word, capture: word }
+        - { macro: [ref, autoref] }
+    examples:
+      valid: ['див. \autoref{fig:a}']
+      invalid: ['Figure~\ref{fig:a}', 'Table~\autoref{tab:results}', 'на рисунку \autoref{fig:a}']
+
+  # R2
+  - id: R2/no-float-placement
+    severity: error
+    message: 'Remove float placement option [{{spec}}]'
+    match:
+      env: [figure, "figure*", table, "table*"]
+      args: { opt: [ { capture: spec } ] }
+    examples:
+      valid: ['\begin{figure}\end{figure}']
+      invalid: ['\begin{figure}[htbp]\end{figure}', '\begin{table}[H]\end{table}']
+
+  - id: R2/no-float-package
+    severity: error
+    message: 'The float package is forbidden'
+    match:
+      macro: [usepackage, RequirePackage]
+      args: { req: [ { text: { regex: '(^|,)\s*float\s*(,|$)' } } ] }
+    examples:
+      valid: ['\usepackage{floatrow}']
+      invalid: ['\usepackage{float}', '\usepackage{graphicx, float}']
+
+  - id: R2/no-raw-includegraphics
+    severity: error
+    message: '\includegraphics is only allowed inside subfigure within figure; use \reportfig otherwise'
+    match:
+      macro: includegraphics
+      not_inside:
+        any_of:
+          - { use: approved-subfigure }
+          - { use: reportfig-definition }
+    examples:
+      valid:
+        - '\reportfig[0.5\textwidth]{a.png}'
+        - '\begin{figure}\begin{subfigure}{0.4\textwidth}\includegraphics{a}\end{subfigure}\end{figure}'
+      invalid:
+        - '\includegraphics{a}'
+        - '\begin{figure}\includegraphics{a}\end{figure}'
+
+  # R4
+  - id: R4/use-gls
+    severity: warning
+    message: 'Check "{{term}}": consider using \gls{{{key}}}'
+    exclude_files: [glossary.tex]
+    match:
+      text:
+        dictionary: [glossary-terms, files]
+        whole_word: true
+        ignore_case: true
+      not_inside:
+        any_of:
+          - { use: definition }
+          - { math: any }
+    examples:
+      valid: ['\gls{mc} обробляє дані', '\label{fig:jetson}']
+      invalid: ['Jetson обробляє дані']
+
+  # R5
+  - id: R5/placeholder
+    severity: error
+    message: 'Unfilled placeholder: {{found}}'
+    match:
+      text: { regex: '\[\s*(X|Add content)\s*\]', flags: i }
+      capture: found
+      not_inside:
+        any_of:
+          - { use: definition }
+          - { math: any }
+    examples:
+      valid: ['масив $a[X]$']
+      invalid: ['Точність [X] відсотків', '[Add content]']
+
+  - id: R5/no-lipsum
+    severity: error
+    message: 'Remove \lipsum'
+    match:
+      macro: lipsum
+      not_inside: { use: definition }
+    examples:
+      valid: ['Текст']
+      invalid: ['\lipsum', '\lipsum[1-3]']
+
+# Cross-file rules (R3)
+project_rules:
+  - id: R3/duplicate-label
+    severity: error
+    message: 'Duplicate label "{{key}}", first declared at {{first}}'
+    assert: { unique: labels.key }
+
+  - id: R3/unreferenced-float
+    severity: error
+    message: 'Label "{{key}}" has no \autoref reference'
+    assert: { each: float-labels.key, exists_in: autorefs.key }
+
+  - id: R3/unknown-label
+    severity: warning
+    message: '\autoref references unknown label "{{key}}"'
+    assert: { each: autorefs.key, exists_in: labels.key }

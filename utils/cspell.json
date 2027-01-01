@@ -1,0 +1,39 @@
+{
+  "version": "0.2",
+  "language": "en,en-gb,uk",
+  "languageSettings": [
+    {
+      "languageId": "latex",
+      "locale": "*",
+      "ignoreRegExpList": [
+        "\\\\[a-zA-Z]+\\*?"
+      ]
+    }
+  ],
+  "dictionaryDefinitions": [
+    {
+      "name": "technical",
+      "path": "./cspell-words.txt"
+    }
+  ],
+  "dictionaries": [
+    "en_us",
+    "technical",
+    "softwareTerms",
+    "computing-acronyms",
+    "coding-compound-terms",
+    "companies",
+    "latex",
+    "cpp",
+    "python",
+    "docker"
+  ],
+  "import": [
+    "@cspell/dict-uk-ua/cspell-ext.json"
+  ],
+  "allowCompoundWords": true,
+  "ignorePaths": [
+    "**/glossary.tex",
+    "node_modules/*"
+  ]
+}
