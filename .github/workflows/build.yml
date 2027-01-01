@@ -43,7 +43,7 @@ jobs:
       - name: Install ChkTex for syntax checking
         run: |
           sudo apt update -q
-          sudo apt install chktex
+          sudo apt install -y chktex
       - name: Syntax
         run: bun run lint:syntax
       - name: Rules
@@ -51,20 +51,13 @@ jobs:
       - name: Spelling
         run: bun run lint:spelling
 
-      - name: Install compilation stuff
-        run: |
-          sudo apt install -y --no-install-recommends \
-            latexmk \
-            texlive-latex-base \
-            texlive-latex-recommended \
-            texlive-latex-extra \
-            texlive-fonts-recommended \
-            texlive-pictures \
-            texlive-science \
-            lmodern
-      - name: Compile PDF
-        run: latexmk -pdf main.tex
+      - name: Compile with latexmk
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: main.tex
 
+      - name: install depencies to count pages
+        run: sudo apt install -y -qq poppler-utils
       - name: Page count is within the norm
         run: bash ./utils/page-count-pdf.sh
 
